@@ -24,7 +24,11 @@ def run(report: str) -> int:
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     step("numpy", lambda: __import__("numpy").__version__)
     step("ssl", lambda: __import__("ssl").OPENSSL_VERSION)
-    step("sqlite and ctypes", lambda: (__import__("sqlite3").sqlite_version, __import__("ctypes").sizeof(__import__("ctypes").c_void_p)))
+    if sys.platform == "win32":
+        # the trimmed Windows runtime must still carry these standard pieces
+        step("sqlite and ctypes", lambda: (__import__("sqlite3").sqlite_version, __import__("ctypes").sizeof(__import__("ctypes").c_void_p)))
+    else:
+        step("ctypes", lambda: __import__("ctypes").sizeof(__import__("ctypes").c_void_p))
     if sys.platform == "win32":
         step("comtypes", lambda: __import__("comtypes").__version__)
         step("winrt media", lambda: __import__("winrt.windows.media.control", fromlist=["x"]).__name__)

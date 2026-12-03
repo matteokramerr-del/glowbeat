@@ -13,3 +13,4 @@ packaging/mac/selftest.txt
 update.zip
 _update_tmp/
 .claude/settings.local.json
+CLAUDE.md

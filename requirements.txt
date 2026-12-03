@@ -1,0 +1,9 @@
+PySide6-Essentials>=6.7
+numpy>=1.26
+PyAudioWPatch>=0.2.12.6
+comtypes>=1.4.0
+winrt-runtime>=4.0,<5
+winrt-Windows.Media.Control>=4!10.0,<5!0
+winrt-Windows.Storage.Streams>=4!10.0,<5!0
+winrt-Windows.Foundation>=4!10.0,<5!0
+winrt-Windows.Foundation.Collections>=4!10.0,<5!0

@@ -1,0 +1,7 @@
+PySide6-Essentials>=6.7
+numpy>=1.26
+pyobjc-core>=10.3
+pyobjc-framework-Cocoa>=10.3
+pyobjc-framework-Quartz>=10.3
+pyobjc-framework-CoreMedia>=10.3
+pyobjc-framework-ScreenCaptureKit>=10.3

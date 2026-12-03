@@ -1,0 +1,24 @@
+GLOWBEAT FOR MAC
+
+1. Drag Glowbeat onto the Applications folder in this window.
+
+2. Open Glowbeat from Applications. Because Glowbeat isn't from the App Store, macOS stops it
+   the first time and says it can't check it for malware. Click Done (or OK), then open
+   System Settings, Privacy and Security, scroll down and click Open Anyway next to Glowbeat.
+   Confirm once more. After that it opens normally.
+
+3. Pick the music app you use when Glowbeat asks.
+
+4. macOS asks a few things once:
+   Glowbeat wants to control Music (or Spotify, Safari, Chrome): click Allow, so Glowbeat can
+   read the song and use play, pause and skip.
+   Screen and System Audio Recording: allow it in System Settings, so the light can follow the
+   beat. Glowbeat only listens to the music app's sound and never records your screen.
+
+5. YouTube Music, SoundCloud, TIDAL, Deezer and Amazon Music play in a browser tab on the Mac.
+   Turn on Allow JavaScript from Apple Events once:
+   Safari: Settings, Advanced, Show features for web developers, then Develop menu,
+           Allow JavaScript from Apple Events.
+   Chrome, Edge, Brave: View, Developer, Allow JavaScript from Apple Events.
+
+Press F11 or Esc to leave full screen. Needs macOS 13 Ventura or newer.

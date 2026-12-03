@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+packaging/dist/
+packaging/build/
+packaging/installer/glowbeat.ico
+packaging/mac/build/
+packaging/mac/dist/
+packaging/mac/dmg/
+packaging/mac/glowbeat.icns
+packaging/mac/selftest.txt
+update.zip
+_update_tmp/
+.claude/settings.local.json

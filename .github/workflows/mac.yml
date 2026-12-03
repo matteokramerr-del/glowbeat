@@ -1,0 +1,46 @@
+# Builds the Mac app on GitHub's Mac machines, since a Mac app can only be built on a Mac.
+# Every push runs the tests on macOS and makes Glowbeat-<version>-mac-<arch>.dmg (under the run's
+# Artifacts). Run it by hand from the Actions tab too.
+name: Mac app
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14          # Apple Silicon (M1 and newer)
+            arch: apple-silicon
+          - runner: macos-15-intel    # Intel Macs
+            arch: intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Libraries
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-mac.txt pytest pyinstaller pillow
+
+      - name: Tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q
+
+      - name: Build Glowbeat.app and the dmg
+        run: bash packaging/mac/build_mac.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Glowbeat-mac-${{ matrix.arch }}
+          path: packaging/mac/dist/*.dmg
+          if-no-files-found: error

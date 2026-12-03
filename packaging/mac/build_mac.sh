@@ -13,6 +13,17 @@ rm -rf build dist dmg
 python3 -m PyInstaller --noconfirm --clean glowbeat.spec
 APP="dist/Glowbeat.app"
 
+# PyObjC's CoreMedia looks for Apple's Swift libraries through @rpath. Inside the app that search
+# path can miss /usr/lib/swift (it did on Intel Macs), so add it wherever a library needs it.
+while IFS= read -r -d '' lib; do
+  if otool -L "$lib" | grep -q "@rpath/libswift"; then
+    if ! otool -l "$lib" | grep -q "path /usr/lib/swift "; then
+      install_name_tool -add_rpath /usr/lib/swift "$lib"
+      echo "added /usr/lib/swift to the search path of ${lib#$APP/}"
+    fi
+  fi
+done < <(find "$APP" \( -name "*.so" -o -name "*.dylib" \) -print0)
+
 # no Apple Developer ID here: an ad hoc signature, which Apple Silicon needs to run the app at all
 codesign --force --deep --sign - "$APP"
 codesign --verify --deep --strict "$APP"

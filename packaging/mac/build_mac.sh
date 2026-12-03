@@ -33,10 +33,13 @@ while IFS= read -r -d '' lib; do
 done < <(find "$APP" \( -name "*.so" -o -name "*.dylib" \) -print0)
 for name in $(echo $SWIFT_LIBS | tr ' ' '\n' | sort -u); do
   stem="${name#lib}"; stem="${stem%.dylib}"
+  # Intel's PyObjC also expects the framework's plain C functions (CoreMedia's) to come through here
+  fw="${stem#swift}"; extra=""
+  [ -d "$SDK/System/Library/Frameworks/$fw.framework" ] && extra="-Wl,-reexport_framework,$fw"
   echo "" | clang -x c - -dynamiclib -arch "$(uname -m)" -mmacosx-version-min=13.0 -isysroot "$SDK" \
     -o "$APP/Contents/Frameworks/$name" -install_name "@rpath/$name" \
-    -L"$SDK/usr/lib/swift" -Wl,-reexport-l"$stem"
-  echo "made a stand in for $name in Contents/Frameworks"
+    -L"$SDK/usr/lib/swift" -Wl,-reexport-l"$stem" $extra
+  echo "made a stand in for $name in Contents/Frameworks (passing on $stem ${extra:+and $fw.framework})"
 done
 echo "the app's own search paths:"
 otool -l "$APP/Contents/MacOS/Glowbeat" | awk '/LC_RPATH/ {getline; getline; print "   " $2}'

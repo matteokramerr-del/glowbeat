@@ -1,7 +1,13 @@
 """Open issues 1 to 3 from CLAUDE.md."""
 import logging
+import sys
+
+import pytest
 
 from glowbeat import catalog
+
+# restarting into an update.zip only happens on Windows; the Mac app is replaced from a new dmg
+windows_only = pytest.mark.skipif(sys.platform != "win32", reason="update restarts are Windows only")
 
 
 def _album(name, artist_id, year, cid, artist="Tyler, The Creator"):
@@ -62,6 +68,7 @@ def test_album_list_uses_the_artist_number_from_the_name_search(monkeypatch):
 
 # ---------------------------------------------------------------- issue 2
 
+@windows_only
 def test_installed_app_restarts_through_explorer():
     from glowbeat.app import start_new_copy
     calls = []
@@ -71,6 +78,7 @@ def test_installed_app_restarts_through_explorer():
     assert calls[0][0].lower().endswith("explorer.exe") and calls[0][1] == r"C:\G\Glowbeat.exe"
 
 
+@windows_only
 def test_a_blocked_start_is_reported_not_raised():
     from glowbeat.app import start_new_copy
 
@@ -104,6 +112,7 @@ def _check(fake):
     GlowbeatApp._check_for_update(fake)
 
 
+@windows_only
 def test_update_keeps_running_until_the_new_copy_says_hello(tmp_path, monkeypatch):
     from glowbeat import app as app_mod
     monkeypatch.setattr(app_mod, "data_dir", lambda: tmp_path)
@@ -123,6 +132,7 @@ def test_update_keeps_running_until_the_new_copy_says_hello(tmp_path, monkeypatc
     assert len(started) == 1
 
 
+@windows_only
 def test_update_stays_when_the_start_fails(tmp_path, monkeypatch):
     from glowbeat import app as app_mod
     monkeypatch.setattr(app_mod, "data_dir", lambda: tmp_path)

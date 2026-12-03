@@ -14,6 +14,22 @@ def qapp():
     return QApplication.instance() or QApplication([])
 
 
+class InlinePool:
+    """Runs the app's background lookups right away, so tests don't depend on how fast a machine is."""
+
+    def submit(self, fn, *args, **kwargs):
+        from concurrent.futures import Future
+        f = Future()
+        try:
+            f.set_result(fn(*args, **kwargs))
+        except Exception as e:
+            f.set_exception(e)
+        return f
+
+    def shutdown(self, wait=True, cancel_futures=False):
+        pass
+
+
 def _cleanup(g):
     g.render_timer.stop()
     g.house_timer.stop()
@@ -63,6 +79,8 @@ def gb(qapp, monkeypatch):
     from glowbeat import artlookup
     monkeypatch.setattr(artlookup, "artist_album_list", lambda artist: [])   # no network in tests
     g = app_mod.GlowbeatApp(qapp, demo=False)
+    g.pool.shutdown(wait=False)
+    g.pool = InlinePool()     # lookups finish before the next line, on any machine
     assert not g.window.picker.isHidden(), "a first start asks for the music app"
     g.choose_service("apple_music")
     g._calls = calls

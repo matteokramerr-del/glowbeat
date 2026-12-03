@@ -77,6 +77,17 @@ def pump(qapp, seconds):
         time.sleep(0.005)
 
 
+def pump_until(qapp, cond, timeout=8.0):
+    """Runs the app until cond() holds, so a slow machine (GitHub's Intel Macs) only takes longer."""
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        qapp.processEvents()
+        if cond():
+            return True
+        time.sleep(0.005)
+    return cond()
+
+
 def snap(title="Flowers", sub=f"Miley Cyrus {EM} Endless Summer Vacation", playing=True, art=None):
     from glowbeat.smtc import MediaSnapshot
     from glowbeat.text import split_apple_music_subtitle
@@ -95,17 +106,16 @@ def reading(title="Flowers", value=50.0, maximum=200.0, paused=False, current=No
 def test_full_flow(gb, qapp):
     gb.on_snapshot(snap())
     assert gb.playing and gb.track.title == "Flowers" and gb.track.artist == "Miley Cyrus"
-    pump(qapp, 0.4)  # background lookups finish and report back
+    # background lookups finish and report back
+    assert pump_until(qapp, lambda: not gb.lyrics.empty and gb.track.duration == 200.0)
     assert gb._calls == {"catalog": 1, "lyrics": 1}
-    assert gb.track.duration == 200.0 and not gb.lyrics.empty
 
     # Apple Music's progress bar says 50 of 200 seconds (bar maximum equals song length)
     gb.on_am_reading(reading(value=50.0, maximum=200.0))
     assert 50.0 <= gb.clock.position() <= 51.0
 
     # frames draw the wallpaper, the light along the window's edges and the right lyric line
-    pump(qapp, 0.6)
-    assert gb.fade > 0.5
+    assert pump_until(qapp, lambda: gb.fade > 0.5 and gb.window.light.showing() and gb.window.lyrics.idx == 1)
     assert gb.window.light.showing()
     assert gb.window.scene is not None
     assert gb.window.lyrics.idx == 1  # "second line" starts at 50 s
@@ -135,14 +145,12 @@ def test_pause_fades_out_and_stops_drawing(gb, qapp):
     assert gb.render_timer.isActive()
     gb.on_snapshot(snap(playing=False))
     assert not gb.playing
-    pump(qapp, 4.0)
-    assert gb.fade == 0.0
+    # the light fades out, then drawing stops (it takes longer on a slow machine, but it must happen)
+    assert pump_until(qapp, lambda: gb.fade == 0.0 and not gb.render_timer.isActive(), timeout=12.0)
     assert not gb.window.light.showing()
-    assert not gb.render_timer.isActive()
     # resumes
     gb.on_snapshot(snap(playing=True))
-    pump(qapp, 0.3)
-    assert gb.render_timer.isActive() and gb.fade > 0
+    assert pump_until(qapp, lambda: gb.render_timer.isActive() and gb.fade > 0)
 
 
 def test_window_reading_does_not_override_media_controls(gb, qapp):

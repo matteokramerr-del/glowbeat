@@ -14,15 +14,32 @@ python3 -m PyInstaller --noconfirm --clean glowbeat.spec
 APP="dist/Glowbeat.app"
 
 # PyObjC's CoreMedia looks for Apple's Swift libraries through @rpath. Inside the app that search
-# path can miss /usr/lib/swift (it did on Intel Macs), so add it wherever a library needs it.
+# path can miss /usr/lib/swift (it did on Intel Macs). Add it where there's room in the library;
+# where there isn't, put a small stand in for each Swift library in Contents/Frameworks (which the
+# app's own search path covers) that hands everything on to macOS's copy.
+SDK="$(xcrun --show-sdk-path)"
+SWIFT_LIBS=""
 while IFS= read -r -d '' lib; do
-  if otool -L "$lib" | grep -q "@rpath/libswift"; then
-    if ! otool -l "$lib" | grep -q "path /usr/lib/swift "; then
-      install_name_tool -add_rpath /usr/lib/swift "$lib"
-      echo "added /usr/lib/swift to the search path of ${lib#$APP/}"
-    fi
+  needs=$(otool -L "$lib" | awk '/@rpath\/libswift/ {print $1}' | sed 's#@rpath/##')
+  [ -z "$needs" ] && continue
+  otool -l "$lib" | grep -q "path /usr/lib/swift " && continue
+  if install_name_tool -add_rpath /usr/lib/swift "$lib" 2>/dev/null; then
+    echo "added /usr/lib/swift to the search path of ${lib#$APP/}"
+  else
+    echo "no room for a search path in ${lib#$APP/}, its search paths are:"
+    otool -l "$lib" | awk '/LC_RPATH/ {getline; getline; print "   " $2}'
+    SWIFT_LIBS="$SWIFT_LIBS $needs"
   fi
 done < <(find "$APP" \( -name "*.so" -o -name "*.dylib" \) -print0)
+for name in $(echo $SWIFT_LIBS | tr ' ' '\n' | sort -u); do
+  stem="${name#lib}"; stem="${stem%.dylib}"
+  echo "" | clang -x c - -dynamiclib -arch "$(uname -m)" -mmacosx-version-min=13.0 -isysroot "$SDK" \
+    -o "$APP/Contents/Frameworks/$name" -install_name "@rpath/$name" \
+    -L"$SDK/usr/lib/swift" -Wl,-reexport-l"$stem"
+  echo "made a stand in for $name in Contents/Frameworks"
+done
+echo "the app's own search paths:"
+otool -l "$APP/Contents/MacOS/Glowbeat" | awk '/LC_RPATH/ {getline; getline; print "   " $2}'
 
 # no Apple Developer ID here: an ad hoc signature, which Apple Silicon needs to run the app at all
 codesign --force --deep --sign - "$APP"
